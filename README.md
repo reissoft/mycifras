@@ -125,6 +125,21 @@ preenchidos automaticamente. Tudo acontece localmente, sem internet.
 - Firefox 75+
 - Qualquer browser com suporte a ES6 e Service Worker
 
+## ☁️ Backup no Railway
+
+O projeto pode ser publicado diretamente no Railway e usa o plugin PostgreSQL
+para guardar um único acervo de músicas. Não há login: quem tiver o endereço
+da API poderá acessar e alterar o acervo.
+
+1. Envie este projeto para um repositório Git e crie um serviço no Railway a partir dele.
+2. Adicione o plugin **PostgreSQL** ao mesmo projeto; o Railway fornecerá `DATABASE_URL`.
+3. Gere um domínio público para o serviço.
+4. Abra o app nesse domínio e escolha **☁️ Nuvem → Ativar backup e importar músicas**.
+
+Na primeira sincronização, as músicas que já estavam no aparelho são enviadas
+ao Railway sem serem apagadas localmente. O app continua funcional offline e
+sincroniza alterações quando a internet volta.
+
 ## 📦 Tecnologias
 
 - HTML5

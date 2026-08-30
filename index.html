@@ -18,6 +18,7 @@
         <header class="header-lista">
             <h1>MyCifras</h1>
             <div class="botoes-topo">
+                <button id="btn-nuvem" class="btn btn-secundario">☁️ Nuvem</button>
                 <button id="btn-editor" class="btn btn-secundario">✏️ Editor</button>
             </div>
         </header>
@@ -26,6 +27,21 @@
         </div>
         <div id="lista-musicas" class="lista-musicas"></div>
         <div id="mensagem-vazia" class="mensagem-vazia">Nenhuma música encontrada.</div>
+    </div>
+
+    <div id="modal-nuvem" class="modal" style="display: none;">
+        <div class="modal-conteudo">
+            <button id="btn-fechar-nuvem" class="btn-fechar" aria-label="Fechar">×</button>
+            <h2>Backup na nuvem</h2>
+            <p id="status-nuvem">Ative o backup para guardar e sincronizar suas músicas.</p>
+            <div id="form-nuvem">
+                <button id="btn-conectar-nuvem" class="btn btn-primario">Ativar backup e importar músicas</button>
+            </div>
+            <div id="acoes-nuvem" style="display: none;">
+                <button id="btn-sincronizar" class="btn btn-primario">Sincronizar agora</button>
+                <button id="btn-sair-nuvem" class="btn btn-secundario">Desconectar deste aparelho</button>
+            </div>
+        </div>
     </div>
 
     <!-- Tela da Cifra: Modo de Leitura -->

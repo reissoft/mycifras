@@ -11,6 +11,8 @@
     // ========================================
     const STORAGE_KEY = 'mycifras_musicas';
     const STORAGE_SETTINGS_KEY = 'mycifras_configuracoes';
+    const CLOUD_ENABLED_KEY = 'mycifras_cloud_enabled';
+    const CLOUD_DELETIONS_KEY = 'mycifras_cloud_deletions';
     
     // Estado da aplicação
     let musicas = [];
@@ -44,6 +46,15 @@
         busca: document.getElementById('busca'),
         listaMusicas: document.getElementById('lista-musicas'),
         mensagemVazia: document.getElementById('mensagem-vazia'),
+        btnNuvem: document.getElementById('btn-nuvem'),
+        modalNuvem: document.getElementById('modal-nuvem'),
+        btnFecharNuvem: document.getElementById('btn-fechar-nuvem'),
+        statusNuvem: document.getElementById('status-nuvem'),
+        formNuvem: document.getElementById('form-nuvem'),
+        acoesNuvem: document.getElementById('acoes-nuvem'),
+        btnConectarNuvem: document.getElementById('btn-conectar-nuvem'),
+        btnSincronizar: document.getElementById('btn-sincronizar'),
+        btnSairNuvem: document.getElementById('btn-sair-nuvem'),
         
         // Cifra
         btnVoltar: document.getElementById('btn-voltar'),
@@ -90,6 +101,7 @@
         }
         
         renderizarLista();
+        atualizarEstadoNuvem();
     }
 
     function carregarConfiguracoes() {
@@ -123,7 +135,7 @@
         const dados = localStorage.getItem(STORAGE_KEY);
         if (dados) {
             try {
-                musicas = JSON.parse(dados);
+                musicas = normalizarMusicas(JSON.parse(dados));
             } catch (e) {
                 musicas = [];
             }
@@ -134,6 +146,29 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(musicas));
     }
 
+    function normalizarMusicas(lista) {
+        return Array.isArray(lista) ? lista.map(function(musica) {
+            musica.updatedAt = musica.updatedAt || new Date().toISOString();
+            return musica;
+        }) : [];
+    }
+
+    function exclusoesPendentes() {
+        try {
+            return JSON.parse(localStorage.getItem(CLOUD_DELETIONS_KEY) || '[]');
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function registrarExclusaoPendente(id) {
+        var exclusoes = exclusoesPendentes();
+        if (exclusoes.indexOf(id) === -1) {
+            exclusoes.push(id);
+            localStorage.setItem(CLOUD_DELETIONS_KEY, JSON.stringify(exclusoes));
+        }
+    }
+
     function adicionarMusicaExemplo() {
         const exemplo = {
             id: Date.now().toString(),
@@ -142,8 +177,93 @@
             tom: 'G',
             letra: '[G]Amou daquela vez\n[Em]As lágrimas que [B7]caíram\n[C]No rosto a [G] purificar\n[Am]As agruras de [Em]um existir\n\n'
         };
+        exemplo.updatedAt = new Date().toISOString();
         musicas.push(exemplo);
         salvarMusicas();
+    }
+
+    // ========================================
+    // SINCRONIZAÇÃO NA NUVEM (Railway)
+    // ========================================
+    function apiUrl(caminho) {
+        return caminho;
+    }
+
+    function nuvemAtiva() {
+        return localStorage.getItem(CLOUD_ENABLED_KEY) === 'true';
+    }
+
+    function atualizarEstadoNuvem(mensagem) {
+        var conectado = nuvemAtiva();
+        elementos.formNuvem.style.display = conectado ? 'none' : 'block';
+        elementos.acoesNuvem.style.display = conectado ? 'block' : 'none';
+        elementos.statusNuvem.textContent = mensagem || (conectado ? 'Backup ativo. Suas músicas ficam no aparelho e na nuvem.' : 'Ative o backup para guardar e sincronizar suas músicas.');
+        elementos.btnNuvem.textContent = conectado ? '☁️ Sincronizado' : '☁️ Nuvem';
+    }
+
+    function abrirNuvem() {
+        atualizarEstadoNuvem();
+        elementos.modalNuvem.style.display = 'block';
+    }
+
+    function fecharNuvem() {
+        elementos.modalNuvem.style.display = 'none';
+    }
+
+    function requisicaoNuvem(caminho, opcoes) {
+        opcoes = opcoes || {};
+        opcoes.headers = opcoes.headers || {};
+        opcoes.headers['Content-Type'] = 'application/json';
+        return fetch(apiUrl(caminho), opcoes).then(function(resposta) {
+            return resposta.json().catch(function() { return {}; }).then(function(dados) {
+                if (!resposta.ok) throw new Error(dados.error || 'Não foi possível acessar a nuvem.');
+                return dados;
+            });
+        });
+    }
+
+    function ativarNuvem() {
+        localStorage.setItem(CLOUD_ENABLED_KEY, 'true');
+        sincronizarNuvem('Backup ativado. Importando as músicas já existentes…');
+    }
+
+    function mesclarMusicasDaNuvem(remotas) {
+        var porId = {};
+        musicas.forEach(function(musica) { porId[musica.id] = musica; });
+        remotas.forEach(function(remota) {
+            var local = porId[remota.id];
+            if (!local || new Date(remota.updatedAt).getTime() > new Date(local.updatedAt).getTime()) {
+                porId[remota.id] = remota;
+            }
+        });
+        musicas = Object.keys(porId).map(function(id) { return porId[id]; });
+        salvarMusicas();
+        renderizarLista();
+    }
+
+    function sincronizarNuvem(mensagemInicial) {
+        if (!nuvemAtiva() || !navigator.onLine) return Promise.resolve();
+        atualizarEstadoNuvem(mensagemInicial || 'Sincronizando músicas…');
+        return requisicaoNuvem('/api/songs/sync', {
+            method: 'POST',
+            body: JSON.stringify({ songs: musicas, deletedIds: exclusoesPendentes() })
+        }).then(function(dados) {
+            localStorage.removeItem(CLOUD_DELETIONS_KEY);
+            mesclarMusicasDaNuvem(dados.songs || []);
+            atualizarEstadoNuvem('Sincronização concluída. ' + musicas.length + ' música(s) protegida(s).');
+        }).catch(function(error) {
+            atualizarEstadoNuvem('As músicas continuam salvas neste aparelho. A sincronização será tentada novamente quando houver internet.');
+            console.log('Erro de sincronização:', error);
+        });
+    }
+
+    function agendarSincronizacao() {
+        if (nuvemAtiva()) sincronizarNuvem();
+    }
+
+    function sairDaNuvem() {
+        localStorage.removeItem(CLOUD_ENABLED_KEY);
+        atualizarEstadoNuvem();
     }
 
     // ========================================
@@ -500,7 +620,8 @@
                     titulo: titulo,
                     artista: artista,
                     tom: tom,
-                    letra: letra
+                    letra: letra,
+                    updatedAt: new Date().toISOString()
                 };
             }
         } else {
@@ -509,12 +630,14 @@
                 titulo: titulo,
                 artista: artista,
                 tom: tom,
-                letra: letra
+                letra: letra,
+                updatedAt: new Date().toISOString()
             };
             musicas.push(novaMusica);
         }
         
         salvarMusicas();
+        agendarSincronizacao();
         alert('Música salva com sucesso!');
         limparEditor();
         mostrarTela('lista');
@@ -542,6 +665,8 @@
             if (index !== -1) {
                 musicas.splice(index, 1);
                 salvarMusicas();
+                registrarExclusaoPendente(musica.id);
+                agendarSincronizacao();
                 renderizarLista();
                 alert('Música apagada com sucesso!');
             }
@@ -582,9 +707,10 @@
             try {
                 const dados = JSON.parse(e.target.result);
                 if (Array.isArray(dados)) {
-                    musicas = dados;
+                    musicas = normalizarMusicas(dados);
                     salvarMusicas();
                     renderizarLista();
+                    agendarSincronizacao();
                     alert('Importado com sucesso! ' + dados.length + ' música(s).');
                 } else {
                     alert('Arquivo inválido. Deve ser um array de músicas.');
@@ -616,6 +742,12 @@
     // CONFIGURAÇÃO DE EVENTOS
     // ========================================
     function configurarEventos() {
+        elementos.btnNuvem.addEventListener('click', abrirNuvem);
+        elementos.btnFecharNuvem.addEventListener('click', fecharNuvem);
+        elementos.btnConectarNuvem.addEventListener('click', ativarNuvem);
+        elementos.btnSincronizar.addEventListener('click', function() { sincronizarNuvem(); });
+        elementos.btnSairNuvem.addEventListener('click', sairDaNuvem);
+        window.addEventListener('online', function() { sincronizarNuvem(); });
         elementos.btnEditor.addEventListener('click', function() {
             abrirEditor();
         });
