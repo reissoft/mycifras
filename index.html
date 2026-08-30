@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a1a">
+    <meta name="description" content="App de Cifras - Visualizador de músicas">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="stylesheet" href="styles.css?v=2">
+    <title>MyCifras</title>
+</head>
+<body>
+    <!-- Tela Inicial: Lista de Músicas -->
+    <div id="tela-lista" class="tela">
+        <header class="header-lista">
+            <h1>MyCifras</h1>
+            <div class="botoes-topo">
+                <button id="btn-editor" class="btn btn-secundario">✏️ Editor</button>
+            </div>
+        </header>
+        <div class="busca-container">
+            <input type="text" id="busca" placeholder="Buscar por título ou artista..." autocomplete="off">
+        </div>
+        <div id="lista-musicas" class="lista-musicas"></div>
+        <div id="mensagem-vazia" class="mensagem-vazia">Nenhuma música encontrada.</div>
+    </div>
+
+    <!-- Tela da Cifra: Modo de Leitura -->
+    <div id="tela-cifra" class="tela" style="display: none;">
+        <header class="header-cifra">
+            <button id="btn-voltar" class="btn btn-voltar">←</button>
+            <div class="info-cifra">
+                <h2 id="titulo-musica"></h2>
+                <p id="artista-musica"></p>
+                <span id="tom-atual" class="tom-badge"></span>
+            </div>
+        </header>
+        <main id="corpo-cifra" class="corpo-cifra">
+            <div id="conteudo-cifra"></div>
+        </main>
+        <footer class="footer-cifra">
+            <div class="controles">
+                <button id="btn-fonte-menor" class="btn btn-controle" title="Diminuir fonte">A-</button>
+                <button id="btn-fonte-maior" class="btn btn-controle" title="Aumentar fonte">A+</button>
+                <div class="separador"></div>
+                <button id="btn-transpor-menor" class="btn btn-controle" title="Diminuir tom">−</button>
+                <span id="display-tom" class="display-tom"></span>
+                <button id="btn-transpor-maior" class="btn btn-controle" title="Aumentar tom">+</button>
+                <div class="separador"></div>
+                <button id="btn-autoscroll" class="btn btn-controle" title="Auto-scroll">▶</button>
+                <input type="range" id="velocidade" min="1" max="100" value="50" class="controle-velocidade">
+            </div>
+        </footer>
+    </div>
+
+    <!-- Tela do Editor -->
+    <div id="tela-editor" class="tela" style="display: none;">
+        <header class="header-editor">
+            <h1>Editor de Cifras</h1>
+            <div class="botoes-topo">
+                <button id="btn-lista" class="btn btn-secundario">← Lista</button>
+                <button id="btn-salvar" class="btn btn-primario">💾 Salvar</button>
+                <button id="btn-apagar-editor" class="btn btn-secundario" style="display: none;">🗑️ Apagar</button>
+            </div>
+        </header>
+        <main class="editor-container">
+            <div class="painel-esquerda">
+                <div class="campo">
+                    <label for="input-titulo">Título</label>
+                    <input type="text" id="input-titulo" placeholder="Nome da música">
+                </div>
+                <div class="campo">
+                    <label for="input-artista">Artista</label>
+                    <input type="text" id="input-artista" placeholder="Cantor ou banda">
+                </div>
+                <div class="campo">
+                    <label for="input-tom">Tom Original</label>
+                    <input type="text" id="input-tom" placeholder="Ex: G, Am, C#" maxlength="3">
+                </div>
+                <div class="campo campo-grande">
+                    <label for="input-letra">Letra com Acordes</label>
+                    <textarea id="input-letra" placeholder="Cole uma cifra: ela será convertida automaticamente.&#10;Exemplo:&#10;G       D&#10;Amou daquela vez"></textarea>
+                </div>
+                <div class="acoes-editor">
+                    <button id="btn-exportar" class="btn btn-secundario btn-grande">📥 Exportar JSON</button>
+                    <button id="btn-importar" class="btn btn-secundario btn-grande">📤 Importar JSON</button>
+                    <input type="file" id="file-importar" accept=".json" style="display: none;">
+                </div>
+            </div>
+            <div class="painel-direita">
+                <h3>Preview</h3>
+                <div id="preview-cifra" class="preview-cifra"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script src="converter.js"></script>
+</body>
+</html>
