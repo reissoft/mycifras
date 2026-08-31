@@ -22,6 +22,7 @@
     let autoScrollAtivo = false;
     let autoScrollInterval = null;
     let velocidadeScroll = 50;
+    let transposicoesPorMusica = {};
 
     // Escala cromática para transposição
     const ESCALA_CROMATICA = [
@@ -114,7 +115,7 @@
                 const dados = JSON.parse(config);
                 tamanhoFonte = dados.tamanhoFonte || 24;
                 velocidadeScroll = dados.velocidadeScroll || 50;
-                transposicaoAtual = 0;
+                transposicoesPorMusica = dados.transposicoesPorMusica || {};
             } catch (e) {
                 // Ignora erro
             }
@@ -126,7 +127,8 @@
     function salvarConfiguracoes() {
         const config = {
             tamanhoFonte: tamanhoFonte,
-            velocidadeScroll: velocidadeScroll
+            velocidadeScroll: velocidadeScroll,
+            transposicoesPorMusica: transposicoesPorMusica
         };
         localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(config));
     }
@@ -362,12 +364,12 @@
     // ========================================
     function abrirMusica(musica) {
         musicaAtual = musica;
-        transposicaoAtual = 0;
+        transposicaoAtual = transposicoesPorMusica[musica.id] || 0;
         window.scrollTo(0, 0);
         
         elementos.tituloMusica.textContent = musica.titulo;
         elementos.artistaMusica.textContent = musica.artista;
-        elementos.displayTom.textContent = musica.tom;
+        elementos.displayTom.textContent = transporAcorde(musica.tom, transposicaoAtual);
         
         renderizarCifra(musica.letra, musica.tom);
         mostrarTela('cifra');
@@ -571,6 +573,8 @@
         if (!musicaAtual) return;
         
         transposicaoAtual++;
+        transposicoesPorMusica[musicaAtual.id] = transposicaoAtual;
+        salvarConfiguracoes();
         const novoTom = transporAcorde(musicaAtual.tom, transposicaoAtual);
         elementos.displayTom.textContent = novoTom;
         
@@ -581,6 +585,8 @@
         if (!musicaAtual || transposicaoAtual === 0) return;
         
         transposicaoAtual--;
+        transposicoesPorMusica[musicaAtual.id] = transposicaoAtual;
+        salvarConfiguracoes();
         const novoTom = transporAcorde(musicaAtual.tom, transposicaoAtual);
         elementos.displayTom.textContent = novoTom;
         
