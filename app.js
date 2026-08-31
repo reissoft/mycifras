@@ -44,6 +44,7 @@
         // Lista
         btnEditor: document.getElementById('btn-editor'),
         busca: document.getElementById('busca'),
+        btnLimparBusca: document.getElementById('btn-limpar-busca'),
         listaMusicas: document.getElementById('lista-musicas'),
         mensagemVazia: document.getElementById('mensagem-vazia'),
         btnNuvem: document.getElementById('btn-nuvem'),
@@ -285,10 +286,11 @@
     // LISTA DE MÚSICAS
     // ========================================
     function renderizarLista(filtro) {
-        const textoBusca = (filtro || elementos.busca.value).toLowerCase();
+        const textoBusca = normalizarBusca(filtro || elementos.busca.value);
         const musicasFiltradas = musicas.filter(function(m) {
-            return m.titulo.toLowerCase().indexOf(textoBusca) !== -1 ||
-                   m.artista.toLowerCase().indexOf(textoBusca) !== -1;
+            return normalizarBusca(m.titulo).indexOf(textoBusca) !== -1 ||
+                   normalizarBusca(m.artista).indexOf(textoBusca) !== -1 ||
+                   normalizarBusca(m.tom).indexOf(textoBusca) !== -1;
         });
         
         elementos.listaMusicas.innerHTML = '';
@@ -496,6 +498,11 @@
 
     function ehAcordeEditavel(acorde) {
         return /^[A-G](?:#|b)?(?:maj|M|m|dim|aug|sus)?(?:[0-9]+)?(?:\([^)]*\))?(?:\/[A-G](?:#|b)?)?$/.test(acorde);
+    }
+
+    function normalizarBusca(texto) {
+        texto = String(texto || '').toLowerCase();
+        return texto.normalize ? texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : texto;
     }
 
     function trocarAcordeNaLeitura(indiceLinha, indiceAcorde, acordeAtual) {
@@ -802,6 +809,11 @@
         });
         
         elementos.busca.addEventListener('input', function() {
+            renderizarLista();
+        });
+        elementos.btnLimparBusca.addEventListener('click', function() {
+            elementos.busca.value = '';
+            elementos.busca.focus();
             renderizarLista();
         });
         

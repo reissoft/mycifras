@@ -23,7 +23,11 @@
             </div>
         </header>
         <div class="busca-container">
-            <input type="text" id="busca" placeholder="Buscar por título ou artista..." autocomplete="off">
+            <label for="busca" class="rotulo-busca">🔎 Encontrar música</label>
+            <div class="campo-busca">
+                <input type="search" id="busca" placeholder="Título, artista ou tom..." autocomplete="off">
+                <button id="btn-limpar-busca" type="button" aria-label="Limpar busca" title="Limpar busca">×</button>
+            </div>
         </div>
         <div id="lista-musicas" class="lista-musicas"></div>
         <div id="mensagem-vazia" class="mensagem-vazia">Nenhuma música encontrada.</div>

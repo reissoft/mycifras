@@ -115,6 +115,16 @@ body {
     background-color: var(--cor-fundo);
 }
 
+.rotulo-busca {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.campo-busca {
+    position: relative;
+}
+
 #busca {
     width: 100%;
     padding: 15px;
@@ -123,6 +133,19 @@ body {
     border-radius: 8px;
     background-color: var(--cor-fundo-secundario);
     color: var(--cor-texto);
+    padding-right: 48px;
+}
+
+#btn-limpar-busca {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--cor-texto);
+    font-size: 28px;
+    line-height: 1;
 }
 
 #busca:focus {
