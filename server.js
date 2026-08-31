@@ -27,6 +27,47 @@ function validSong(song) {
         typeof song.letra === 'string' && typeof song.updatedAt === 'string';
 }
 
+function limparEntidades(texto) {
+    return texto.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+function extrairCifraClub(html) {
+    var titulo = html.match(/<title>([^<]+?)\s+-\s+([^<]+?)\s+-\s+Cifra Club<\/title>/i);
+    var conteudo = html.match(/[a-z0-9]+:T\d+,"\]\)<\/script><script>self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)<\/script>/i);
+    if (!conteudo) throw new Error('Não encontrei a cifra nessa página.');
+
+    var cifra = JSON.parse('"' + conteudo[1] + '"');
+    cifra = cifra.replace(/<b>([^<]+)<\/b>/gi, '$1').replace(/<[^>]+>/g, '');
+    cifra = limparEntidades(cifra).replace(/\r\n?/g, '\n').trim();
+    if (!cifra) throw new Error('A cifra está vazia.');
+
+    return {
+        titulo: titulo ? limparEntidades(titulo[1]) : '',
+        artista: titulo ? limparEntidades(titulo[2]) : '',
+        letra: cifra
+    };
+}
+
+app.post('/api/import/cifraclub', function(req, res) {
+    var endereco;
+    try {
+        endereco = new URL(String(req.body.url || '').trim());
+    } catch (error) {
+        return res.status(400).json({ error: 'Informe um link válido do Cifra Club.' });
+    }
+    if (endereco.protocol !== 'https:' || !/(^|\.)cifraclub\.com\.br$/i.test(endereco.hostname)) {
+        return res.status(400).json({ error: 'Use um link https://www.cifraclub.com.br/...' });
+    }
+
+    fetch(endereco.toString(), { headers: { 'User-Agent': 'MyCifras/1.0 (importação pessoal)' } })
+        .then(function(resposta) {
+            if (!resposta.ok) throw new Error('O Cifra Club não retornou a página solicitada.');
+            return resposta.text();
+        })
+        .then(function(html) { res.json(extrairCifraClub(html)); })
+        .catch(function(error) { res.status(422).json({ error: error.message || 'Não foi possível importar esta cifra.' }); });
+});
+
 app.post('/api/songs/sync', function(req, res, next) {
     var songs = Array.isArray(req.body.songs) ? req.body.songs : [];
     var deletedIds = Array.isArray(req.body.deletedIds) ? req.body.deletedIds : [];

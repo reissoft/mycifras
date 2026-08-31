@@ -82,6 +82,8 @@
         inputArtista: document.getElementById('input-artista'),
         inputTom: document.getElementById('input-tom'),
         inputLetra: document.getElementById('input-letra'),
+        inputLinkCifraClub: document.getElementById('input-link-cifraclub'),
+        btnImportarCifraClub: document.getElementById('btn-importar-cifraclub'),
         previewCifra: document.getElementById('preview-cifra'),
         btnExportar: document.getElementById('btn-exportar'),
         btnImportar: document.getElementById('btn-importar'),
@@ -640,6 +642,37 @@
         renderizarPreview(letra, tom);
     }
 
+    function importarDoCifraClub() {
+        const url = elementos.inputLinkCifraClub.value.trim();
+        if (!url) {
+            alert('Cole o link da cifra do Cifra Club.');
+            return;
+        }
+        elementos.btnImportarCifraClub.disabled = true;
+        elementos.btnImportarCifraClub.textContent = 'Importando…';
+        fetch('/api/import/cifraclub', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: url })
+        }).then(function(resposta) {
+            return resposta.json().then(function(dados) {
+                if (!resposta.ok) throw new Error(dados.error || 'Não foi possível importar a cifra.');
+                return dados;
+            });
+        }).then(function(dados) {
+            elementos.inputTitulo.value = dados.titulo || elementos.inputTitulo.value;
+            elementos.inputArtista.value = dados.artista || elementos.inputArtista.value;
+            elementos.inputLetra.value = window.converterCifra ? window.converterCifra(dados.letra) : dados.letra;
+            elementos.inputLinkCifraClub.value = '';
+            atualizarPreview();
+        }).catch(function(error) {
+            alert(error.message);
+        }).then(function() {
+            elementos.btnImportarCifraClub.disabled = false;
+            elementos.btnImportarCifraClub.textContent = 'Importar cifra pelo link';
+        });
+    }
+
     function renderizarPreview(texto, tom) {
         elementos.previewCifra.innerHTML = '';
         const linhas = parsearCifra(texto || '', tom);
@@ -835,6 +868,7 @@
         
         elementos.btnSalvar.addEventListener('click', salvarMusica);
         elementos.inputLetra.addEventListener('input', atualizarPreview);
+        elementos.btnImportarCifraClub.addEventListener('click', importarDoCifraClub);
         elementos.btnExportar.addEventListener('click', exportarJSON);
         elementos.btnImportar.addEventListener('click', function() {
             elementos.fileImportar.click();
