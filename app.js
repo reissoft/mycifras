@@ -399,11 +399,11 @@
     // ========================================
     // PARSER DE CIFRA (chords above words)
     // ========================================
-    function parsearCifra(texto, tomOriginal) {
+    function parsearCifra(texto, tomOriginal, aoClicarNoAcorde) {
         const linhas = texto.split('\n');
         const resultado = [];
         
-        linhas.forEach(function(linha) {
+        linhas.forEach(function(linha, indiceLinha) {
             const linhaHtml = document.createElement('div');
             linhaHtml.className = 'cifra-linha';
             
@@ -428,6 +428,7 @@
             
             // Junta acordes consecutivos com o texto seguinte em segmentos
             let i = 0;
+            let indiceAcorde = 0;
             while (i < partes.length) {
                 const parte = partes[i];
                 
@@ -439,6 +440,17 @@
                     const acordeSpan = document.createElement('span');
                     acordeSpan.className = 'acorde';
                     acordeSpan.textContent = transporAcorde(parte.valor, transposicaoAtual);
+                    if (aoClicarNoAcorde && ehAcordeEditavel(parte.valor)) {
+                        const indiceDesteAcorde = indiceAcorde;
+                        acordeSpan.className += ' acorde-editavel';
+                        acordeSpan.title = 'Toque para trocar este acorde';
+                        acordeSpan.addEventListener('click', function(evento) {
+                            evento.preventDefault();
+                            evento.stopPropagation();
+                            aoClicarNoAcorde(indiceLinha, indiceDesteAcorde, parte.valor);
+                        });
+                    }
+                    indiceAcorde++;
                     segmento.appendChild(acordeSpan);
                     
                     // Consome texto seguinte se existir
@@ -482,9 +494,37 @@
         return resultado;
     }
 
+    function ehAcordeEditavel(acorde) {
+        return /^[A-G](?:#|b)?(?:maj|M|m|dim|aug|sus)?(?:[0-9]+)?(?:\([^)]*\))?(?:\/[A-G](?:#|b)?)?$/.test(acorde);
+    }
+
+    function trocarAcordeNaLeitura(indiceLinha, indiceAcorde, acordeAtual) {
+        if (!musicaAtual) return;
+        const novoAcorde = prompt('Novo acorde:', acordeAtual);
+        if (novoAcorde === null) return;
+        const acordeLimpo = novoAcorde.trim();
+        if (!ehAcordeEditavel(acordeLimpo)) {
+            alert('Acorde inválido. Exemplo: G, Am, F#7, Bb ou D/F#.');
+            return;
+        }
+
+        const linhas = musicaAtual.letra.split('\n');
+        let contador = 0;
+        linhas[indiceLinha] = linhas[indiceLinha].replace(/\[([^\]]+)\]/g, function(trecho, acorde) {
+            const atual = contador;
+            contador++;
+            return atual === indiceAcorde ? '[' + acordeLimpo + ']' : trecho;
+        });
+        musicaAtual.letra = linhas.join('\n');
+        musicaAtual.updatedAt = new Date().toISOString();
+        salvarMusicas();
+        agendarSincronizacao();
+        renderizarCifra(musicaAtual.letra, musicaAtual.tom);
+    }
+
     function renderizarCifra(texto, tomOriginal) {
         elementos.conteudoCifra.innerHTML = '';
-        const linhas = parsearCifra(texto || '', tomOriginal);
+        const linhas = parsearCifra(texto || '', tomOriginal, trocarAcordeNaLeitura);
         linhas.forEach(function(linha) {
             elementos.conteudoCifra.appendChild(linha);
         });

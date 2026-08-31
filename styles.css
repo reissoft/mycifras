@@ -359,6 +359,12 @@ body {
     white-space: pre-wrap;
 }
 
+.acorde-editavel {
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+}
+
 .modal {
     position: fixed;
     z-index: 1000;
