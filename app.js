@@ -461,6 +461,12 @@
                     let textoFinal = '';
                     if (i + 1 < partes.length && partes[i + 1].tipo === 'texto') {
                         textoFinal = partes[i + 1].valor;
+                        // Entre acordes de uma introdução há apenas espaços. A largura
+                        // precisa acomodar o nome inteiro do acorde (ex.: A/C#).
+                        if (/^\s+$/.test(textoFinal)) {
+                            segmento.className += ' segmento-apenas-acorde';
+                            segmento.style.minWidth = Math.max(textoFinal.length, acordeSpan.textContent.length + 1, 3) + 'ch';
+                        }
                         i += 2;
                     } else {
                         textoFinal = '\u00A0'; // Non-breaking space
