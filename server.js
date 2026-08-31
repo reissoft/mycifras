@@ -33,7 +33,14 @@ function limparEntidades(texto) {
 
 function extrairCifraClub(html) {
     var titulo = html.match(/<title>([^<]+?)\s+-\s+([^<]+?)\s+-\s+Cifra Club<\/title>/i);
-    var conteudo = html.match(/[a-z0-9]+:T\d+,"\]\)<\/script><script>self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)<\/script>/i);
+    // Encontra a referência do conteúdo da música antes de buscar o texto no stream da página.
+    // O identificador interno pode ser numérico (T758) ou alfanumérico (Tc11).
+    var referencia = html.match(/\\"songData\\":\{[\s\S]*?\\"content\\":\\"\$([a-z0-9]+)\\"/i);
+    var conteudo = null;
+    if (referencia) {
+        var id = referencia[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        conteudo = html.match(new RegExp(id + ':T[a-z0-9]+,"\\]\\)<\\/script><script>self\\.__next_f\\.push\\(\\[1,"([\\s\\S]*?)"\\]\\)<\\/script>', 'i'));
+    }
     if (!conteudo) throw new Error('Não encontrei a cifra nessa página.');
 
     var cifra = JSON.parse('"' + conteudo[1] + '"');
