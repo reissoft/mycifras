@@ -387,10 +387,8 @@
         let indice = ESCALA_CROMATICA.indexOf(nota);
         if (indice === -1) return acordeOrigem;
         
-        let novoIndice = indice + semitom;
-        if (novoIndice < 0 || novoIndice >= ESCALA_CROMATICA.length) {
-            return acordeOrigem;
-        }
+        // Mantém a transposição circular: abaixo de C vem B e acima de B vem C.
+        let novoIndice = ((indice + semitom) % 12 + 12) % 12;
         
         return ESCALA_CROMATICA[novoIndice] + sufixo;
     }
@@ -582,7 +580,7 @@
     }
 
     function transporMenos() {
-        if (!musicaAtual || transposicaoAtual === 0) return;
+        if (!musicaAtual) return;
         
         transposicaoAtual--;
         transposicoesPorMusica[musicaAtual.id] = transposicaoAtual;
