@@ -154,6 +154,7 @@
     function normalizarMusicas(lista) {
         return Array.isArray(lista) ? lista.map(function(musica) {
             musica.updatedAt = musica.updatedAt || new Date().toISOString();
+            musica.transposicao = typeof musica.transposicao === 'number' ? musica.transposicao : 0;
             return musica;
         }) : [];
     }
@@ -180,7 +181,8 @@
             titulo: 'Exemplo de Música',
             artista: 'Artista Desconhecido',
             tom: 'G',
-            letra: '[G]Amou daquela vez\n[Em]As lágrimas que [B7]caíram\n[C]No rosto a [G] purificar\n[Am]As agruras de [Em]um existir\n\n'
+            letra: '[G]Amou daquela vez\n[Em]As lágrimas que [B7]caíram\n[C]No rosto a [G] purificar\n[Am]As agruras de [Em]um existir\n\n',
+            transposicao: 0
         };
         exemplo.updatedAt = new Date().toISOString();
         musicas.push(exemplo);
@@ -364,7 +366,7 @@
     // ========================================
     function abrirMusica(musica) {
         musicaAtual = musica;
-        transposicaoAtual = transposicoesPorMusica[musica.id] || 0;
+        transposicaoAtual = typeof musica.transposicao === 'number' ? musica.transposicao : (transposicoesPorMusica[musica.id] || 0);
         window.scrollTo(0, 0);
         
         elementos.tituloMusica.textContent = musica.titulo;
@@ -572,7 +574,11 @@
         
         transposicaoAtual++;
         transposicoesPorMusica[musicaAtual.id] = transposicaoAtual;
+        musicaAtual.transposicao = transposicaoAtual;
+        musicaAtual.updatedAt = new Date().toISOString();
+        salvarMusicas();
         salvarConfiguracoes();
+        agendarSincronizacao();
         const novoTom = transporAcorde(musicaAtual.tom, transposicaoAtual);
         elementos.displayTom.textContent = novoTom;
         
@@ -584,7 +590,11 @@
         
         transposicaoAtual--;
         transposicoesPorMusica[musicaAtual.id] = transposicaoAtual;
+        musicaAtual.transposicao = transposicaoAtual;
+        musicaAtual.updatedAt = new Date().toISOString();
+        salvarMusicas();
         salvarConfiguracoes();
+        agendarSincronizacao();
         const novoTom = transporAcorde(musicaAtual.tom, transposicaoAtual);
         elementos.displayTom.textContent = novoTom;
         
@@ -711,6 +721,7 @@
                     artista: artista,
                     tom: tom,
                     letra: letra,
+                    transposicao: musicaAtual.transposicao || 0,
                     updatedAt: new Date().toISOString()
                 };
             }
@@ -721,6 +732,7 @@
                 artista: artista,
                 tom: tom,
                 letra: letra,
+                transposicao: 0,
                 updatedAt: new Date().toISOString()
             };
             musicas.push(novaMusica);

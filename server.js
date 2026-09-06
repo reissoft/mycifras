@@ -24,7 +24,8 @@ app.use(function(req, res, next) {
 function validSong(song) {
     return song && typeof song.id === 'string' && typeof song.titulo === 'string' &&
         typeof song.artista === 'string' && typeof song.tom === 'string' &&
-        typeof song.letra === 'string' && typeof song.updatedAt === 'string';
+        typeof song.letra === 'string' && typeof song.updatedAt === 'string' &&
+        (typeof song.transposicao === 'undefined' || typeof song.transposicao === 'number');
 }
 
 function limparEntidades(texto) {
@@ -89,14 +90,14 @@ app.post('/api/songs/sync', function(req, res, next) {
         }).then(function() {
             return Promise.all(songs.map(function(song) {
                 return client.query(
-                    'INSERT INTO songs (song_id, titulo, artista, tom, letra, updated_at) VALUES ($1,$2,$3,$4,$5,$6) ' +
-                    'ON CONFLICT (song_id) DO UPDATE SET titulo=EXCLUDED.titulo, artista=EXCLUDED.artista, tom=EXCLUDED.tom, letra=EXCLUDED.letra, updated_at=EXCLUDED.updated_at ' +
+                    'INSERT INTO songs (song_id, titulo, artista, tom, letra, transposicao, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7) ' +
+                    'ON CONFLICT (song_id) DO UPDATE SET titulo=EXCLUDED.titulo, artista=EXCLUDED.artista, tom=EXCLUDED.tom, letra=EXCLUDED.letra, transposicao=EXCLUDED.transposicao, updated_at=EXCLUDED.updated_at ' +
                     'WHERE songs.updated_at <= EXCLUDED.updated_at',
-                    [song.id, song.titulo, song.artista, song.tom, song.letra, song.updatedAt]
+                    [song.id, song.titulo, song.artista, song.tom, song.letra, song.transposicao || 0, song.updatedAt]
                 );
             }));
         }).then(function() {
-            return client.query('SELECT song_id AS id, titulo, artista, tom, letra, updated_at AS "updatedAt" FROM songs ORDER BY titulo');
+            return client.query('SELECT song_id AS id, titulo, artista, tom, letra, transposicao, updated_at AS "updatedAt" FROM songs ORDER BY titulo');
         }).then(function(result) {
             return client.query('COMMIT').then(function() { client.release(); res.json({ songs: result.rows }); });
         }).catch(function(error) {
@@ -111,6 +112,6 @@ app.use(function(error, req, res, next) {
     res.status(500).json({ error: 'Não foi possível concluir a operação agora.' });
 });
 
-pool.query('CREATE TABLE IF NOT EXISTS songs (song_id TEXT PRIMARY KEY, titulo TEXT NOT NULL, artista TEXT NOT NULL, tom TEXT NOT NULL, letra TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL);')
+pool.query('CREATE TABLE IF NOT EXISTS songs (song_id TEXT PRIMARY KEY, titulo TEXT NOT NULL, artista TEXT NOT NULL, tom TEXT NOT NULL, letra TEXT NOT NULL, transposicao INTEGER NOT NULL DEFAULT 0, updated_at TIMESTAMPTZ NOT NULL); ALTER TABLE songs ADD COLUMN IF NOT EXISTS transposicao INTEGER NOT NULL DEFAULT 0;')
     .then(function() { app.listen(port, function() { console.log('MyCifras em execução na porta ' + port); }); })
     .catch(function(error) { console.error('Erro ao preparar o banco:', error); process.exit(1); });
