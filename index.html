@@ -16,8 +16,9 @@
     <!-- Tela Inicial: Lista de Músicas -->
     <div id="tela-lista" class="tela">
         <header class="header-lista">
-            <h1>MyCifras</h1>
+            <h1>Cifras IPB Jacobina</h1>
             <div class="botoes-topo">
+                <button id="btn-listas" class="btn btn-secundario">☰ Listas</button>
                 <button id="btn-nuvem" class="btn btn-secundario">☁️ Nuvem</button>
                 <button id="btn-editor" class="btn btn-secundario">✏️ Editor</button>
             </div>
@@ -29,8 +30,36 @@
                 <button id="btn-limpar-busca" type="button" aria-label="Limpar busca" title="Limpar busca">×</button>
             </div>
         </div>
+        <div id="filtro-lista-ativo" class="filtro-lista-ativo" style="display: none;">
+            <span id="nome-lista-ativa"></span>
+            <button id="btn-limpar-lista" class="btn btn-pequeno">×</button>
+        </div>
         <div id="lista-musicas" class="lista-musicas"></div>
         <div id="mensagem-vazia" class="mensagem-vazia">Nenhuma música encontrada.</div>
+    </div>
+
+    <div id="tela-listas" class="tela" style="display: none;">
+        <header class="header-editor">
+            <h1>Listas</h1>
+            <div class="botoes-topo">
+                <button id="btn-voltar-listas" class="btn btn-secundario">← Músicas</button>
+                <button id="btn-nova-lista" class="btn btn-primario">+ Nova lista</button>
+            </div>
+        </header>
+        <main class="listas-container">
+            <p class="ajuda-listas">Toque em uma lista para ver as músicas dela.</p>
+            <div id="lista-listas" class="lista-musicas"></div>
+            <div id="mensagem-listas-vazia" class="mensagem-vazia">Crie sua primeira lista.</div>
+        </main>
+    </div>
+
+    <div id="modal-adicionar-lista" class="modal" style="display: none;">
+        <div class="modal-conteudo">
+            <button id="btn-fechar-adicionar-lista" class="btn-fechar" aria-label="Fechar">×</button>
+            <h2>Adicionar à lista</h2>
+            <p id="musica-para-lista"></p>
+            <div id="opcoes-adicionar-lista" class="opcoes-listas"></div>
+        </div>
     </div>
 
     <div id="modal-nuvem" class="modal" style="display: none;">
@@ -72,6 +101,12 @@
                 <div class="separador"></div>
                 <button id="btn-autoscroll" class="btn btn-controle" title="Auto-scroll">▶</button>
                 <input type="range" id="velocidade" min="1" max="100" value="50" class="controle-velocidade">
+            </div>
+            <div id="controle-posicao-acorde" class="controle-posicao-acorde" style="display: none;">
+                <span>Posição do acorde</span>
+                <button id="btn-acorde-esquerda" class="btn btn-controle" title="Mover acorde para a esquerda">←</button>
+                <button id="btn-editar-acorde" class="btn btn-controle btn-acorde-atual" title="Trocar acorde"></button>
+                <button id="btn-acorde-direita" class="btn btn-controle" title="Mover acorde para a direita">→</button>
             </div>
         </footer>
     </div>

@@ -11,6 +11,7 @@
     // ========================================
     const STORAGE_KEY = 'mycifras_musicas';
     const STORAGE_SETTINGS_KEY = 'mycifras_configuracoes';
+    const STORAGE_LISTAS_KEY = 'mycifras_listas';
     const CLOUD_ENABLED_KEY = 'mycifras_cloud_enabled';
     const CLOUD_DELETIONS_KEY = 'mycifras_cloud_deletions';
     
@@ -23,6 +24,10 @@
     let autoScrollInterval = null;
     let velocidadeScroll = 50;
     let transposicoesPorMusica = {};
+    let acordeSelecionado = null;
+    let listas = [];
+    let listaFiltroAtiva = null;
+    let musicaParaAdicionarNaLista = null;
 
     // Escala cromática para transposição
     const ESCALA_CROMATICA = [
@@ -37,6 +42,7 @@
     // ========================================
     const telas = {
         lista: document.getElementById('tela-lista'),
+        listas: document.getElementById('tela-listas'),
         cifra: document.getElementById('tela-cifra'),
         editor: document.getElementById('tela-editor')
     };
@@ -44,6 +50,7 @@
     const elementos = {
         // Lista
         btnEditor: document.getElementById('btn-editor'),
+        btnListas: document.getElementById('btn-listas'),
         busca: document.getElementById('busca'),
         btnLimparBusca: document.getElementById('btn-limpar-busca'),
         listaMusicas: document.getElementById('lista-musicas'),
@@ -57,6 +64,17 @@
         btnConectarNuvem: document.getElementById('btn-conectar-nuvem'),
         btnSincronizar: document.getElementById('btn-sincronizar'),
         btnSairNuvem: document.getElementById('btn-sair-nuvem'),
+        filtroListaAtivo: document.getElementById('filtro-lista-ativo'),
+        nomeListaAtiva: document.getElementById('nome-lista-ativa'),
+        btnLimparLista: document.getElementById('btn-limpar-lista'),
+        btnVoltarListas: document.getElementById('btn-voltar-listas'),
+        btnNovaLista: document.getElementById('btn-nova-lista'),
+        listaListas: document.getElementById('lista-listas'),
+        mensagemListasVazia: document.getElementById('mensagem-listas-vazia'),
+        modalAdicionarLista: document.getElementById('modal-adicionar-lista'),
+        btnFecharAdicionarLista: document.getElementById('btn-fechar-adicionar-lista'),
+        musicaParaLista: document.getElementById('musica-para-lista'),
+        opcoesAdicionarLista: document.getElementById('opcoes-adicionar-lista'),
         
         // Cifra
         btnVoltar: document.getElementById('btn-voltar'),
@@ -74,6 +92,10 @@
         displayTom: document.getElementById('display-tom'),
         btnAutoScroll: document.getElementById('btn-autoscroll'),
         velocidade: document.getElementById('velocidade'),
+        controlePosicaoAcorde: document.getElementById('controle-posicao-acorde'),
+        btnAcordeEsquerda: document.getElementById('btn-acorde-esquerda'),
+        btnAcordeDireita: document.getElementById('btn-acorde-direita'),
+        btnEditarAcorde: document.getElementById('btn-editar-acorde'),
         
         // Editor
         btnLista: document.getElementById('btn-lista'),
@@ -96,6 +118,7 @@
     // ========================================
     function inicializar() {
         carregarMusicas();
+        carregarListas();
         carregarConfiguracoes();
         configurarEventos();
         registrarServiceWorker();
@@ -149,6 +172,19 @@
 
     function salvarMusicas() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(musicas));
+    }
+
+    function carregarListas() {
+        try {
+            listas = JSON.parse(localStorage.getItem(STORAGE_LISTAS_KEY) || '[]');
+            if (!Array.isArray(listas)) listas = [];
+        } catch (e) {
+            listas = [];
+        }
+    }
+
+    function salvarListas() {
+        localStorage.setItem(STORAGE_LISTAS_KEY, JSON.stringify(listas));
     }
 
     function normalizarMusicas(lista) {
@@ -293,7 +329,17 @@
     // ========================================
     function renderizarLista(filtro) {
         const textoBusca = normalizarBusca(filtro || elementos.busca.value);
-        const musicasFiltradas = musicas.filter(function(m) {
+        let musicasDaLista = musicas;
+        const listaAtiva = listas.filter(function(lista) { return lista.id === listaFiltroAtiva; })[0];
+        if (listaFiltroAtiva && listaAtiva) {
+            musicasDaLista = musicas.filter(function(musica) {
+                return listaAtiva.musicaIds.indexOf(musica.id) !== -1;
+            });
+        } else if (listaFiltroAtiva) {
+            listaFiltroAtiva = null;
+        }
+        atualizarFiltroDeLista();
+        const musicasFiltradas = musicasDaLista.filter(function(m) {
             return normalizarBusca(m.titulo).indexOf(textoBusca) !== -1 ||
                    normalizarBusca(m.artista).indexOf(textoBusca) !== -1 ||
                    normalizarBusca(m.tom).indexOf(textoBusca) !== -1;
@@ -308,7 +354,10 @@
             
             musicasFiltradas.forEach(function(musica) {
                 const item = document.createElement('div');
-                item.className = 'musica-item';
+                item.className = 'musica-item musica-item-principal';
+
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'musica-info-resumo';
                 
                 const tituloDiv = document.createElement('div');
                 tituloDiv.className = 'musica-titulo';
@@ -338,12 +387,26 @@
                     e.stopPropagation();
                     apagarMusica(musica);
                 });
+
+                const btnAdicionarLista = document.createElement('button');
+                btnAdicionarLista.className = 'btn btn-pequeno btn-adicionar-lista';
+                btnAdicionarLista.textContent = '+ Lista';
+                btnAdicionarLista.title = 'Adicionar a uma lista';
+                btnAdicionarLista.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    abrirAdicionarEmLista(musica);
+                });
                 
-                botoesDiv.appendChild(btnEditar);
-                botoesDiv.appendChild(btnApagar);
+                botoesDiv.appendChild(btnAdicionarLista);
+                const acoesSecundarias = document.createElement('div');
+                acoesSecundarias.className = 'acoes-secundarias-musica';
+                acoesSecundarias.appendChild(btnEditar);
+                acoesSecundarias.appendChild(btnApagar);
+                botoesDiv.appendChild(acoesSecundarias);
                 
-                item.appendChild(tituloDiv);
-                item.appendChild(artistaDiv);
+                infoDiv.appendChild(tituloDiv);
+                infoDiv.appendChild(artistaDiv);
+                item.appendChild(infoDiv);
                 item.appendChild(botoesDiv);
                 
                 item.addEventListener('click', function() {
@@ -366,6 +429,8 @@
     // ========================================
     function abrirMusica(musica) {
         musicaAtual = musica;
+        acordeSelecionado = null;
+        atualizarControleAcorde();
         transposicaoAtual = typeof musica.transposicao === 'number' ? musica.transposicao : (transposicoesPorMusica[musica.id] || 0);
         window.scrollTo(0, 0);
         
@@ -449,7 +514,10 @@
                     if (aoClicarNoAcorde && ehAcordeEditavel(parte.valor)) {
                         const indiceDesteAcorde = indiceAcorde;
                         acordeSpan.className += ' acorde-editavel';
-                        acordeSpan.title = 'Toque para trocar este acorde';
+                        if (acordeSelecionado && acordeSelecionado.linha === indiceLinha && acordeSelecionado.indice === indiceDesteAcorde) {
+                            acordeSpan.className += ' acorde-selecionado';
+                        }
+                        acordeSpan.title = 'Toque para ajustar este acorde';
                         acordeSpan.addEventListener('click', function(evento) {
                             evento.preventDefault();
                             evento.stopPropagation();
@@ -515,6 +583,134 @@
         return texto.normalize ? texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : texto;
     }
 
+    // ========================================
+    // LISTAS LOCAIS
+    // ========================================
+    function atualizarFiltroDeLista() {
+        const listaAtiva = listas.filter(function(lista) { return lista.id === listaFiltroAtiva; })[0];
+        elementos.filtroListaAtivo.style.display = listaAtiva ? 'flex' : 'none';
+        if (listaAtiva) elementos.nomeListaAtiva.textContent = 'Lista: ' + listaAtiva.nome;
+    }
+
+    function abrirListas() {
+        renderizarListas();
+        mostrarTela('listas');
+    }
+
+    function renderizarListas() {
+        elementos.listaListas.innerHTML = '';
+        elementos.mensagemListasVazia.style.display = listas.length ? 'none' : 'block';
+        listas.forEach(function(lista) {
+            const item = document.createElement('div');
+            item.className = 'musica-item lista-item';
+            const nome = document.createElement('div');
+            nome.className = 'musica-titulo';
+            nome.textContent = lista.nome;
+            const quantidade = document.createElement('div');
+            quantidade.className = 'musica-artista';
+            quantidade.textContent = lista.musicaIds.length + ' música(s)';
+            const botoes = document.createElement('div');
+            botoes.className = 'musica-botoes';
+
+            const editar = document.createElement('button');
+            editar.className = 'btn btn-pequeno btn-editar';
+            editar.textContent = '✏️';
+            editar.addEventListener('click', function(evento) {
+                evento.stopPropagation();
+                editarLista(lista);
+            });
+            const apagar = document.createElement('button');
+            apagar.className = 'btn btn-pequeno btn-apagar';
+            apagar.textContent = '🗑️';
+            apagar.addEventListener('click', function(evento) {
+                evento.stopPropagation();
+                apagarLista(lista);
+            });
+            botoes.appendChild(editar);
+            botoes.appendChild(apagar);
+            item.appendChild(nome);
+            item.appendChild(quantidade);
+            item.appendChild(botoes);
+            item.addEventListener('click', function() { filtrarPorLista(lista); });
+            elementos.listaListas.appendChild(item);
+        });
+    }
+
+    function criarLista() {
+        const nome = prompt('Nome da nova lista:');
+        if (!nome || !nome.trim()) return;
+        listas.push({ id: Date.now().toString(), nome: nome.trim(), musicaIds: [] });
+        salvarListas();
+        renderizarListas();
+    }
+
+    function editarLista(lista) {
+        const nome = prompt('Nome da lista:', lista.nome);
+        if (!nome || !nome.trim()) return;
+        lista.nome = nome.trim();
+        salvarListas();
+        renderizarListas();
+        renderizarLista();
+    }
+
+    function apagarLista(lista) {
+        if (!confirm('Apagar a lista "' + lista.nome + '"? As músicas não serão apagadas.')) return;
+        listas = listas.filter(function(item) { return item.id !== lista.id; });
+        if (listaFiltroAtiva === lista.id) listaFiltroAtiva = null;
+        salvarListas();
+        renderizarListas();
+        renderizarLista();
+    }
+
+    function filtrarPorLista(lista) {
+        listaFiltroAtiva = lista.id;
+        elementos.busca.value = '';
+        mostrarTela('lista');
+        renderizarLista();
+    }
+
+    function abrirAdicionarEmLista(musica) {
+        if (!listas.length) {
+            alert('Crie uma lista primeiro.');
+            abrirListas();
+            return;
+        }
+        musicaParaAdicionarNaLista = musica;
+        elementos.musicaParaLista.textContent = musica.titulo + ' — ' + musica.artista;
+        elementos.opcoesAdicionarLista.innerHTML = '';
+        listas.forEach(function(lista) {
+            const botao = document.createElement('button');
+            botao.className = 'btn btn-secundario btn-grande';
+            botao.textContent = lista.nome + (lista.musicaIds.indexOf(musica.id) !== -1 ? ' ✓' : '');
+            botao.addEventListener('click', function() { adicionarMusicaALista(lista); });
+            elementos.opcoesAdicionarLista.appendChild(botao);
+        });
+        elementos.modalAdicionarLista.style.display = 'block';
+    }
+
+    function adicionarMusicaALista(lista) {
+        if (!musicaParaAdicionarNaLista) return;
+        const indiceMusica = lista.musicaIds.indexOf(musicaParaAdicionarNaLista.id);
+        if (indiceMusica === -1) {
+            lista.musicaIds.push(musicaParaAdicionarNaLista.id);
+        } else {
+            lista.musicaIds.splice(indiceMusica, 1);
+        }
+        salvarListas();
+        elementos.modalAdicionarLista.style.display = 'none';
+        musicaParaAdicionarNaLista = null;
+    }
+
+    function fecharAdicionarEmLista() {
+        elementos.modalAdicionarLista.style.display = 'none';
+        musicaParaAdicionarNaLista = null;
+    }
+
+    function limparFiltroDeLista() {
+        listaFiltroAtiva = null;
+        renderizarLista();
+    }
+
     function trocarAcordeNaLeitura(indiceLinha, indiceAcorde, acordeAtual) {
         if (!musicaAtual) return;
         const novoAcorde = prompt('Novo acorde:', acordeAtual);
@@ -539,9 +735,78 @@
         renderizarCifra(musicaAtual.letra, musicaAtual.tom);
     }
 
+    function atualizarControleAcorde() {
+        const ativo = !!acordeSelecionado;
+        elementos.controlePosicaoAcorde.style.display = ativo ? 'flex' : 'none';
+        if (ativo) {
+            elementos.btnEditarAcorde.textContent = acordeSelecionado.acorde;
+        }
+    }
+
+    function selecionarAcordeNaLeitura(indiceLinha, indiceAcorde, acordeAtual) {
+        acordeSelecionado = { linha: indiceLinha, indice: indiceAcorde, acorde: acordeAtual };
+        atualizarControleAcorde();
+        renderizarCifra(musicaAtual.letra, musicaAtual.tom);
+    }
+
+    function localizarAcordeSelecionado() {
+        if (!musicaAtual || !acordeSelecionado) return null;
+        const linha = musicaAtual.letra.split('\n')[acordeSelecionado.linha];
+        let contador = 0;
+        let encontrado = null;
+        linha.replace(/\[([^\]]+)\]/g, function(trecho, acorde, posicao) {
+            if (contador === acordeSelecionado.indice) {
+                encontrado = { inicio: posicao, fim: posicao + trecho.length, texto: trecho };
+            }
+            contador++;
+            return trecho;
+        });
+        return encontrado;
+    }
+
+    function salvarAjusteDeAcorde() {
+        musicaAtual.updatedAt = new Date().toISOString();
+        salvarMusicas();
+        agendarSincronizacao();
+        atualizarControleAcorde();
+        renderizarCifra(musicaAtual.letra, musicaAtual.tom);
+    }
+
+    function moverAcordeSelecionado(direcao) {
+        const alvo = localizarAcordeSelecionado();
+        if (!alvo) return;
+        const linhas = musicaAtual.letra.split('\n');
+        const linha = linhas[acordeSelecionado.linha];
+        let novaPosicao;
+
+        if (direcao < 0) {
+            if (alvo.inicio === 0 || linha.charAt(alvo.inicio - 1) === ']') return;
+            novaPosicao = alvo.inicio - 1;
+        } else {
+            if (alvo.fim >= linha.length || linha.charAt(alvo.fim) === '[') return;
+            novaPosicao = alvo.inicio + 1;
+        }
+
+        const semAcorde = linha.substring(0, alvo.inicio) + linha.substring(alvo.fim);
+        linhas[acordeSelecionado.linha] = semAcorde.substring(0, novaPosicao) + alvo.texto + semAcorde.substring(novaPosicao);
+        musicaAtual.letra = linhas.join('\n');
+        salvarAjusteDeAcorde();
+    }
+
+    function editarAcordeSelecionado() {
+        if (!acordeSelecionado) return;
+        trocarAcordeNaLeitura(acordeSelecionado.linha, acordeSelecionado.indice, acordeSelecionado.acorde);
+        const alvo = localizarAcordeSelecionado();
+        if (alvo) {
+            const texto = alvo.texto.substring(1, alvo.texto.length - 1);
+            acordeSelecionado.acorde = texto;
+            atualizarControleAcorde();
+        }
+    }
+
     function renderizarCifra(texto, tomOriginal) {
         elementos.conteudoCifra.innerHTML = '';
-        const linhas = parsearCifra(texto || '', tomOriginal, trocarAcordeNaLeitura);
+        const linhas = parsearCifra(texto || '', tomOriginal, selecionarAcordeNaLeitura);
         linhas.forEach(function(linha) {
             elementos.conteudoCifra.appendChild(linha);
         });
@@ -766,7 +1031,11 @@
             const index = musicas.findIndex(function(m) { return m.id === musica.id; });
             if (index !== -1) {
                 musicas.splice(index, 1);
+                listas.forEach(function(lista) {
+                    lista.musicaIds = lista.musicaIds.filter(function(id) { return id !== musica.id; });
+                });
                 salvarMusicas();
+                salvarListas();
                 registrarExclusaoPendente(musica.id);
                 agendarSincronizacao();
                 renderizarLista();
@@ -844,6 +1113,11 @@
     // CONFIGURAÇÃO DE EVENTOS
     // ========================================
     function configurarEventos() {
+        elementos.btnListas.addEventListener('click', abrirListas);
+        elementos.btnVoltarListas.addEventListener('click', function() { mostrarTela('lista'); });
+        elementos.btnNovaLista.addEventListener('click', criarLista);
+        elementos.btnLimparLista.addEventListener('click', limparFiltroDeLista);
+        elementos.btnFecharAdicionarLista.addEventListener('click', fecharAdicionarEmLista);
         elementos.btnNuvem.addEventListener('click', abrirNuvem);
         elementos.btnFecharNuvem.addEventListener('click', fecharNuvem);
         elementos.btnConectarNuvem.addEventListener('click', ativarNuvem);
@@ -879,6 +1153,9 @@
         elementos.btnTransporMaior.addEventListener('click', transporMais);
         
         elementos.btnAutoScroll.addEventListener('click', toggleAutoScroll);
+        elementos.btnAcordeEsquerda.addEventListener('click', function() { moverAcordeSelecionado(-1); });
+        elementos.btnAcordeDireita.addEventListener('click', function() { moverAcordeSelecionado(1); });
+        elementos.btnEditarAcorde.addEventListener('click', editarAcordeSelecionado);
         elementos.velocidade.addEventListener('input', function() {
             velocidadeScroll = parseInt(elementos.velocidade.value, 10);
             salvarConfiguracoes();

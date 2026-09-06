@@ -195,8 +195,45 @@ body {
 
 .musica-botoes {
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: 8px;
-    margin-top: 10px;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.musica-item-principal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.musica-info-resumo {
+    min-width: 0;
+    flex: 1;
+}
+
+.musica-info-resumo .musica-artista {
+    margin-bottom: 0;
+}
+
+.acoes-secundarias-musica {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.btn-adicionar-lista {
+    min-height: 36px;
+    padding: 8px 12px;
+    background-color: #2e7d32;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+.btn-adicionar-lista:hover {
+    background-color: #388e3c;
 }
 
 .btn-pequeno {
@@ -274,7 +311,7 @@ body {
 .corpo-cifra {
     flex: 1;
     overflow-y: auto;
-    padding: 30px 20px 100px;
+    padding: 30px 20px 170px;
     background-color: #ffffff;
 }
 
@@ -340,6 +377,52 @@ body {
     border-radius: 10px;
     outline: none;
     touch-action: manipulation;
+}
+
+.filtro-lista-ativo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 20px 14px;
+    color: var(--cor-primaria);
+    font-weight: bold;
+}
+
+.listas-container {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.ajuda-listas {
+    margin: 20px 20px 0;
+    color: #aaa;
+}
+
+.opcoes-listas .btn {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+}
+
+.controle-posicao-acorde {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+.btn-acorde-atual {
+    min-width: 60px;
+    color: #fff;
+    background-color: var(--cor-primaria);
+}
+
+.acorde-selecionado {
+    color: #b51f2e;
+    text-decoration: underline solid;
 }
 
 .controle-velocidade::-webkit-slider-thumb {
