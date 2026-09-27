@@ -1,7 +1,7 @@
 // Service Worker para MyCifras PWA
 // Cache para funcionamento offline
 
-const CACHE_NAME = 'mycifras-v1.5.2';
+const CACHE_NAME = 'mycifras-v1.5.4';
 const ARQUIVOS_PARA_CACHE = [
     '/',
     '/index.html',

@@ -96,6 +96,7 @@
         btnAcordeEsquerda: document.getElementById('btn-acorde-esquerda'),
         btnAcordeDireita: document.getElementById('btn-acorde-direita'),
         btnEditarAcorde: document.getElementById('btn-editar-acorde'),
+        btnApagarAcorde: document.getElementById('btn-apagar-acorde'),
         
         // Editor
         btnLista: document.getElementById('btn-lista'),
@@ -521,7 +522,8 @@
                         acordeSpan.addEventListener('click', function(evento) {
                             evento.preventDefault();
                             evento.stopPropagation();
-                            aoClicarNoAcorde(indiceLinha, indiceDesteAcorde, parte.valor);
+                            // Passa o acorde que está visível na tela, já transposto.
+                            aoClicarNoAcorde(indiceLinha, indiceDesteAcorde, acordeSpan.textContent);
                         });
                     }
                     indiceAcorde++;
@@ -711,24 +713,31 @@
         renderizarLista();
     }
 
-    function trocarAcordeNaLeitura(indiceLinha, indiceAcorde, acordeAtual) {
+    function trocarAcordeNaLeitura(indiceLinha, indiceAcorde, acordeVisivelAtual) {
         if (!musicaAtual) return;
-        const novoAcorde = prompt('Novo acorde:', acordeAtual);
+        const novoAcorde = prompt('Novo acorde:', acordeVisivelAtual);
         if (novoAcorde === null) return;
-        const acordeLimpo = novoAcorde.trim();
-        if (!ehAcordeEditavel(acordeLimpo)) {
+        const acordeVisivel = novoAcorde.trim();
+        if (!ehAcordeEditavel(acordeVisivel)) {
             alert('Acorde inválido. Exemplo: G, Am, F#7, Bb ou D/F#.');
             return;
         }
+
+        // A cifra é guardada no tom-base. Convertemos o que foi digitado de volta
+        // ao tom-base para que o valor mostrado permaneça exatamente o digitado.
+        const acordeBase = transporAcorde(acordeVisivel, -transposicaoAtual);
 
         const linhas = musicaAtual.letra.split('\n');
         let contador = 0;
         linhas[indiceLinha] = linhas[indiceLinha].replace(/\[([^\]]+)\]/g, function(trecho, acorde) {
             const atual = contador;
             contador++;
-            return atual === indiceAcorde ? '[' + acordeLimpo + ']' : trecho;
+            return atual === indiceAcorde ? '[' + acordeBase + ']' : trecho;
         });
         musicaAtual.letra = linhas.join('\n');
+        if (acordeSelecionado && acordeSelecionado.linha === indiceLinha && acordeSelecionado.indice === indiceAcorde) {
+            acordeSelecionado.acorde = acordeVisivel;
+        }
         musicaAtual.updatedAt = new Date().toISOString();
         salvarMusicas();
         agendarSincronizacao();
@@ -796,12 +805,17 @@
     function editarAcordeSelecionado() {
         if (!acordeSelecionado) return;
         trocarAcordeNaLeitura(acordeSelecionado.linha, acordeSelecionado.indice, acordeSelecionado.acorde);
+    }
+
+    function apagarAcordeSelecionado() {
         const alvo = localizarAcordeSelecionado();
-        if (alvo) {
-            const texto = alvo.texto.substring(1, alvo.texto.length - 1);
-            acordeSelecionado.acorde = texto;
-            atualizarControleAcorde();
-        }
+        if (!alvo || !confirm('Apagar o acorde ' + acordeSelecionado.acorde + '?')) return;
+        const linhas = musicaAtual.letra.split('\n');
+        const linha = linhas[acordeSelecionado.linha];
+        linhas[acordeSelecionado.linha] = linha.substring(0, alvo.inicio) + linha.substring(alvo.fim);
+        musicaAtual.letra = linhas.join('\n');
+        acordeSelecionado = null;
+        salvarAjusteDeAcorde();
     }
 
     function renderizarCifra(texto, tomOriginal) {
@@ -1156,6 +1170,7 @@
         elementos.btnAcordeEsquerda.addEventListener('click', function() { moverAcordeSelecionado(-1); });
         elementos.btnAcordeDireita.addEventListener('click', function() { moverAcordeSelecionado(1); });
         elementos.btnEditarAcorde.addEventListener('click', editarAcordeSelecionado);
+        elementos.btnApagarAcorde.addEventListener('click', apagarAcordeSelecionado);
         elementos.velocidade.addEventListener('input', function() {
             velocidadeScroll = parseInt(elementos.velocidade.value, 10);
             salvarConfiguracoes();

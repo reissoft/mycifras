@@ -420,6 +420,10 @@ body {
     background-color: var(--cor-primaria);
 }
 
+.btn-apagar-acorde {
+    background-color: #d32f2f;
+}
+
 .acorde-selecionado {
     color: #b51f2e;
     text-decoration: underline solid;
